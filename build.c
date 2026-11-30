@@ -34,6 +34,8 @@ static struct edge *work;
 static size_t nstarted, nfinished, ntotal;
 static bool consoleused;
 static struct timespec starttime;
+static struct timespec *ratetimes;
+static size_t ratelen, nratetimes;
 static int sigfd[2];
 
 void
@@ -198,13 +200,32 @@ buildadd(struct node *n)
 	e->flags &= ~FLAG_CYCLE;
 }
 
+static double
+elapsed(const struct timespec *first, const struct timespec *last)
+{
+	return (last->tv_sec - first->tv_sec) + 0.000000001 * (last->tv_nsec - first->tv_nsec);
+}
+
+static bool
+statususescurrent(void)
+{
+	const char *fmt;
+
+	for (fmt = buildopts.statusfmt; (fmt = strchr(fmt, '%')) && fmt[1]; fmt += 2) {
+		if (fmt[1] == 'c')
+			return true;
+	}
+	return false;
+}
+
 static size_t
 formatstatus(char *buf, size_t len)
 {
 	const char *fmt;
-	size_t ret = 0;
+	size_t ret = 0, jobs;
 	int n;
 	struct timespec endtime;
+	double seconds;
 
 	for (fmt = buildopts.statusfmt; *fmt; ++fmt) {
 		if (*fmt != '%' || *++fmt == '%') {
@@ -240,16 +261,27 @@ formatstatus(char *buf, size_t len)
 				warn("clock_gettime:");
 				break;
 			}
-			n = snprintf(buf, len, "%.1f", nfinished / ((endtime.tv_sec - starttime.tv_sec) + 0.000000001 * (endtime.tv_nsec - starttime.tv_nsec)));
+			n = snprintf(buf, len, "%.1f", nfinished / elapsed(&starttime, &endtime));
 			break;
 		case 'e':
 			if (clock_gettime(CLOCK_MONOTONIC, &endtime) != 0) {
 				warn("clock_gettime:");
 				break;
 			}
-			n = snprintf(buf, len, "%.3f", (endtime.tv_sec - starttime.tv_sec) + 0.000000001 * (endtime.tv_nsec - starttime.tv_nsec));
+			n = snprintf(buf, len, "%.3f", elapsed(&starttime, &endtime));
 			break;
 		case 'c':
+			if (nratetimes) {
+				jobs = nratetimes < ratelen ? nratetimes : ratelen - 1;
+				seconds = elapsed(&ratetimes[(nratetimes - jobs) % ratelen],
+				                  &ratetimes[nratetimes % ratelen]);
+				if (seconds > 0) {
+					n = snprintf(buf, len, "%.1f", jobs / seconds);
+					break;
+				}
+			}
+			n = snprintf(buf, len, "?");
+			break;
 		case 'w':
 		case 'E':
 		case 'W':
@@ -438,6 +470,7 @@ jobdone(struct job *j)
 	int status;
 	struct edge *e, *new;
 	struct pool *p;
+	struct timespec finishtime;
 
 	++nfinished;
 	if (waitpid(j->pid, &status, 0) < 0) {
@@ -455,6 +488,10 @@ jobdone(struct job *j)
 		/* cannot happen according to POSIX */
 		warn("job status unknown: %s", j->cmd->s);
 		j->failed = true;
+	}
+	if (ratelen && clock_gettime(CLOCK_MONOTONIC, &finishtime) == 0) {
+		++nratetimes;
+		ratetimes[nratetimes % ratelen] = finishtime;
 	}
 	close(j->fd);
 	if (j->buf.len && (!consoleused || j->failed))
@@ -574,7 +611,13 @@ build(void)
 			warn("sigaction %d:", sigs[i]);
 	}
 
-	clock_gettime(CLOCK_MONOTONIC, &starttime);
+	if (clock_gettime(CLOCK_MONOTONIC, &starttime) == 0 &&
+	    !buildopts.dryrun && statususescurrent()) {
+		/* Keep one extra timestamp for the interval before the oldest job. */
+		ratelen = (buildopts.maxjobs < ntotal ? buildopts.maxjobs : ntotal) + 1;
+		ratetimes = xreallocarray(NULL, ratelen, sizeof(ratetimes[0]));
+		ratetimes[0] = starttime;
+	}
 	formatstatus(NULL, 0);
 
 	nstarted = 0;
@@ -662,6 +705,9 @@ build(void)
 		free(jobs[i].buf.data);
 	free(jobs);
 	free(fds);
+	free(ratetimes);
+	ratetimes = NULL;
+	ratelen = nratetimes = 0;
 	if (numfail > 0) {
 		if (numfail < buildopts.maxfail)
 			fatal("cannot make progress due to previous errors");
