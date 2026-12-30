@@ -46,7 +46,7 @@ debugflag(const char *flag)
 	else if (strcmp(flag, "keeprsp") == 0)
 		buildopts.keeprsp = true;
 	else
-		fatal("unknown debug flag '%s'", flag);
+		fatal("error: unknown debug flag '%s'", flag);
 }
 
 static void
@@ -59,7 +59,7 @@ loadflag(const char *flag)
 
 	value = strtod(flag, &end);
 	if (*end || value < 0 || errno != 0)
-		fatal("invalid -l parameter");
+		fatal("error: invalid -l parameter");
 	buildopts.maxload = value;
 #else
 	warn("job scheduling based on load average is not supported");
@@ -74,7 +74,7 @@ warnflag(const char *flag)
 	else if (strcmp(flag, "dupbuild=warn") == 0)
 		parseopts.dupbuildwarn = true;
 	else
-		fatal("unknown warning flag '%s'", flag);
+		fatal("error: unknown warning flag '%s'", flag);
 }
 
 static void
@@ -85,7 +85,7 @@ jobsflag(const char *flag)
 
 	num = strtol(flag, &end, 10);
 	if (*end || num < 0)
-		fatal("invalid -j parameter");
+		fatal("error: invalid -j parameter");
 	buildopts.maxjobs = num > 0 ? num : -1;
 }
 
@@ -103,7 +103,7 @@ parseenvargs(char *env)
 	arg = strtok(env, " ");
 	while (arg) {
 		if ((size_t)argc >= countof(argvbuf) - 1)
-			fatal("too many arguments in SAMUFLAGS");
+			fatal("error: too many arguments in SAMUFLAGS");
 		argv[argc++] = arg;
 		arg = strtok(NULL, " ");
 	}
@@ -120,7 +120,7 @@ parseenvargs(char *env)
 		loadflag(EARGF(usage()));
 		break;
 	default:
-		fatal("invalid option in SAMUFLAGS");
+		fatal("error: invalid option in SAMUFLAGS");
 	} ARGEND
 
 	free(env);
@@ -177,7 +177,7 @@ main(int argc, char *argv[])
 	case 'k':
 		num = strtol(EARGF(usage()), &end, 10);
 		if (*end)
-			fatal("invalid -k parameter");
+			fatal("error: invalid -k parameter");
 		buildopts.maxfail = num > 0 ? num : -1;
 		break;
 	case 'l':
@@ -246,7 +246,7 @@ retry:
 			build();
 			if (n->gen->flags & FLAG_DIRTY_OUT || n->gen->nprune > 0) {
 				if (++tries > 100)
-					fatal("manifest '%s' dirty after 100 tries", manifest);
+					fatal("error: manifest '%s' dirty after 100 tries", manifest);
 				if (!buildopts.dryrun)
 					goto retry;
 			}
@@ -260,7 +260,7 @@ retry:
 		for (; *argv; ++argv) {
 			n = nodeget(*argv, 0);
 			if (!n)
-				fatal("unknown target '%s'", *argv);
+				fatal("error: unknown target '%s'", *argv);
 			buildadd(n);
 		}
 	} else {

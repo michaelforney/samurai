@@ -65,7 +65,7 @@ static void
 depswrite(const void *p, size_t n, size_t m)
 {
 	if (fwrite(p, n, m, depsfile) != m)
-		fatal("deps log write:");
+		fatal("error: deps log write:");
 }
 
 static bool
@@ -76,11 +76,11 @@ recordid(struct node *n)
 	if (n->id != -1)
 		return false;
 	if (entrieslen == INT32_MAX)
-		fatal("too many nodes");
+		fatal("error: too many nodes");
 	n->id = entrieslen++;
 	sz = (n->path->n + 7) & ~3;
 	if (sz + 4 >= MAX_RECORD_SIZE)
-		fatal("ID record too large");
+		fatal("error: ID record too large");
 	depswrite(&sz, 4, 1);
 	depswrite(n->path->s, 1, n->path->n);
 	depswrite((char[4]){0}, 1, sz - n->path->n - 4);
@@ -98,7 +98,7 @@ recorddeps(struct node *out, struct nodearray *deps, int64_t mtime)
 
 	sz = 12 + deps->len * 4;
 	if (sz + 4 >= MAX_RECORD_SIZE)
-		fatal("deps record too large");
+		fatal("error: deps record too large");
 	sz |= 0x80000000;
 	depswrite(&sz, 4, 1);
 	depswrite(&out->id, 4, 1);
@@ -135,7 +135,7 @@ depsinit(const char *builddir)
 	depsfile = fopen(depspath, "r+");
 	if (!depsfile) {
 		if (errno != ENOENT)
-			fatal("open %s:", depspath);
+			fatal("error: open '%s':", depspath);
 		goto rewrite;
 	}
 	if (!fgets((char *)buf, sizeof(depsheader), depsfile))
@@ -251,7 +251,7 @@ rewrite:
 		xasprintf(&depstmppath, "%s/%s", builddir, depstmpname);
 	depsfile = fopen(depstmppath, "w");
 	if (!depsfile)
-		fatal("open %s:", depstmppath);
+		fatal("error: open '%s':", depstmppath);
 	depswrite(depsheader, 1, sizeof(depsheader) - 1);
 	depswrite(&depsver, 1, sizeof(depsver));
 
@@ -277,9 +277,9 @@ rewrite:
 	free(oldentries);
 	fflush(depsfile);
 	if (ferror(depsfile))
-		fatal("deps log write failed");
+		fatal("error: deps log write failed");
 	if (rename(depstmppath, depspath) < 0)
-		fatal("deps log rename:");
+		fatal("error: deps log rename:");
 	if (builddir) {
 		free(depstmppath);
 		free(depspath);
@@ -291,7 +291,7 @@ depsclose(void)
 {
 	fflush(depsfile);
 	if (ferror(depsfile))
-		fatal("deps log write failed");
+		fatal("error: deps log write failed");
 	fclose(depsfile);
 }
 
@@ -498,6 +498,6 @@ depsrecord(struct edge *e)
 	if (update) {
 		recorddeps(out, deps, out->mtime);
 		if (fflush(depsfile) < 0)
-			fatal("deps log flush:");
+			fatal("error: deps log flush:");
 	}
 }

@@ -17,14 +17,14 @@ void
 osgetcwd(char *buf, size_t len)
 {
 	if (!getcwd(buf, len))
-		fatal("getcwd:");
+		fatal("error: getcwd:");
 }
 
 void
 oschdir(const char *dir)
 {
 	if (chdir(dir) < 0)
-		fatal("chdir %s:", dir);
+		fatal("error: chdir %s:", dir);
 }
 
 int
@@ -71,7 +71,7 @@ osmtime(const char *name)
 
 	if (stat(name, &st) < 0) {
 		if (errno != ENOENT)
-			fatal("stat %s:", name);
+			fatal("error: stat %s:", name);
 		return MTIME_MISSING;
 	} else {
 #ifdef __APPLE__

@@ -134,7 +134,7 @@ void
 envaddrule(struct environment *env, struct rule *r)
 {
 	if (treeinsert(&env->rules, r->name, r))
-		fatal("rule '%s' redefined", r->name);
+		fatal("error: rule '%s' redefined", r->name);
 }
 
 struct rule *
@@ -229,7 +229,7 @@ edgevar(struct edge *e, char *var, bool escape)
 	if (!n)
 		return envvar(e->env->parent, var);
 	if (n->value == cycle)
-		fatal("cycle in rule variable involving '%s'", var);
+		fatal("error: cycle in rule variable involving '%s'", var);
 	str = n->value;
 	n->value = cycle;
 	len = 0;
@@ -247,7 +247,7 @@ static void
 addpool(struct pool *p)
 {
 	if (treeinsert(&pools, p->name, p))
-		fatal("pool '%s' redefined", p->name);
+		fatal("error: pool '%s' redefined", p->name);
 }
 
 struct pool *
@@ -283,7 +283,7 @@ poolget(char *name)
 
 	n = treefind(pools, name);
 	if (!n)
-		fatal("unknown pool '%s'", name);
+		fatal("error: unknown pool '%s'", name);
 
 	return n->value;
 }

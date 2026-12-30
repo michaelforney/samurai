@@ -50,7 +50,7 @@ loginit(const char *builddir)
 	logfile = fopen(logpath, "r+");
 	if (!logfile) {
 		if (errno != ENOENT)
-			fatal("open %s:", logpath);
+			fatal("error: open %s:", logpath);
 		goto rewrite;
 	}
 	setvbuf(logfile, NULL, _IOLBF, 0);
@@ -122,7 +122,7 @@ rewrite:
 		xasprintf(&logtmppath, "%s/%s", builddir, logtmpname);
 	logfile = fopen(logtmppath, "w");
 	if (!logfile)
-		fatal("open %s:", logtmppath);
+		fatal("error: open %s:", logtmppath);
 	setvbuf(logfile, NULL, _IOLBF, 0);
 	fprintf(logfile, logfmt, logver);
 	if (nentry > 0) {
@@ -137,9 +137,9 @@ rewrite:
 	}
 	fflush(logfile);
 	if (ferror(logfile))
-		fatal("build log write failed");
+		fatal("error: build log write failed");
 	if (rename(logtmppath, logpath) < 0)
-		fatal("build log rename:");
+		fatal("error: build log rename:");
 	if (builddir) {
 		free(logpath);
 		free(logtmppath);
@@ -151,7 +151,7 @@ logclose(void)
 {
 	fflush(logfile);
 	if (ferror(logfile))
-		fatal("build log write failed");
+		fatal("error: build log write failed");
 	fclose(logfile);
 }
 

@@ -19,7 +19,7 @@ scaninit(struct scanner *s, const char *path)
 	s->col = 1;
 	s->f = fopen(path, "r");
 	if (!s->f)
-		fatal("open %s:", path);
+		fatal("error: loading '%s':", path);
 	s->chr = getc(s->f);
 }
 

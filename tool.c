@@ -85,7 +85,7 @@ clean(int argc, char *argv[])
 
 	if (cleanrule) {
 		if (!argc)
-			fatal("expected a rule to clean");
+			fatal("error: expected a rule to clean");
 		for (; *argv; ++argv) {
 			r = envrule(rootenv, *argv);
 			if (!r) {
@@ -152,7 +152,7 @@ commands(int argc, char *argv[])
 		while (*++argv) {
 			n = nodeget(*argv, 0);
 			if (!n)
-				fatal("unknown target '%s'", *argv);
+				fatal("error: unknown target '%s'", *argv);
 			targetcommands(n);
 		}
 	} else {
@@ -160,7 +160,7 @@ commands(int argc, char *argv[])
 	}
 
 	if (fflush(stdout) || ferror(stdout))
-		fatal("write failed");
+		fatal("error: write failed");
 
 	return 0;
 }
@@ -253,7 +253,7 @@ compdb(int argc, char *argv[])
 	puts("\n]");
 
 	if (fflush(stdout) || ferror(stdout))
-		fatal("write failed");
+		fatal("error: write failed");
 
 	return 0;
 }
@@ -303,7 +303,7 @@ graph(int argc, char *argv[])
 		while (*++argv) {
 			n = nodeget(*argv, 0);
 			if (!n)
-				fatal("unknown target '%s'", *argv);
+				fatal("error: unknown target '%s'", *argv);
 			graphnode(n);
 		}
 	} else {
@@ -313,7 +313,7 @@ graph(int argc, char *argv[])
 	puts("}");
 
 	if (fflush(stdout) || ferror(stdout))
-		fatal("write failed");
+		fatal("error: write failed");
 
 	return 0;
 }
@@ -335,7 +335,7 @@ query(int argc, char *argv[])
 		path = argv[i];
 		n = nodeget(path, 0);
 		if (!n)
-			fatal("unknown target '%s'", path);
+			fatal("error: unknown target '%s'", path);
 		printf("%s:\n", argv[i]);
 		e = n->gen;
 		if (e) {
@@ -429,7 +429,7 @@ targets(int argc, char *argv[])
 	}
 
 	if (fflush(stdout) || ferror(stdout))
-		fatal("write failed");
+		fatal("error: write failed");
 
 	return 0;
 }
@@ -457,7 +457,7 @@ toolget(const char *name)
 		}
 	}
 	if (!t)
-		fatal("unknown tool '%s'", name);
+		fatal("error: unknown tool '%s'", name);
 
 	return t;
 }
