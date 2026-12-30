@@ -161,7 +161,7 @@ edgehash(struct edge *e)
 	e->flags |= FLAG_HASH;
 	cmd = edgevar(e, "command", true);
 	if (!cmd)
-		fatal("rule '%s' has no command", e->rule->name);
+		fatal("error: rule '%s' has no command", e->rule->name);
 	rsp = edgevar(e, "rspfile_content", true);
 	if (rsp && rsp->n > 0) {
 		s = mkstr(cmd->n + sizeof(sep) - 1 + rsp->n);

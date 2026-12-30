@@ -49,7 +49,7 @@ xmalloc(size_t n)
 
 	p = malloc(n);
 	if (!p)
-		fatal("malloc:");
+		fatal("error: malloc:");
 
 	return p;
 }
@@ -69,7 +69,7 @@ xreallocarray(void *p, size_t n, size_t m)
 {
 	p = reallocarray_(p, n, m);
 	if (!p)
-		fatal("reallocarray:");
+		fatal("error: reallocarray:");
 
 	return p;
 }
@@ -96,14 +96,14 @@ xasprintf(char **s, const char *fmt, ...)
 	ret = vsnprintf(NULL, 0, fmt, ap);
 	va_end(ap);
 	if (ret < 0)
-		fatal("vsnprintf:");
+		fatal("error: vsnprintf:");
 	n = ret + 1;
 	*s = xmalloc(n);
 	va_start(ap, fmt);
 	ret = vsnprintf(*s, n, fmt, ap);
 	va_end(ap);
 	if (ret < 0 || (size_t)ret >= n)
-		fatal("vsnprintf:");
+		fatal("error: vsnprintf:");
 
 	return ret;
 }
@@ -115,7 +115,7 @@ bufadd(struct buffer *buf, char c)
 		buf->cap = buf->cap ? buf->cap * 2 : 1 << 8;
 		buf->data = realloc(buf->data, buf->cap);
 		if (!buf->data)
-			fatal("realloc:");
+			fatal("error: realloc:");
 	}
 	buf->data[buf->len++] = c;
 }
@@ -155,7 +155,7 @@ canonpath(struct string *path)
 	char *s, *d, *end;
 
 	if (path->n == 0)
-		fatal("empty path");
+		fatal("error: empty path");
 	s = d = path->s;
 	end = path->s + path->n;
 	n = 0;
@@ -188,7 +188,7 @@ canonpath(struct string *path)
 			}
 		}
 		if (n == countof(component))
-			fatal("path has too many components: %s", path->s);
+			fatal("error: path has too many components: %s", path->s);
 		component[n++] = d;
 		while (*s != '/' && *s != '\0')
 			*d++ = *s++;

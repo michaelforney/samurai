@@ -52,9 +52,9 @@ parserule(struct scanner *s, struct environment *env)
 			hasrspcontent = true;
 	}
 	if (!hascommand)
-		fatal("rule '%s' has no command", r->name);
+		fatal("error: rule '%s' has no command", r->name);
 	if (hasrspfile != hasrspcontent)
-		fatal("rule '%s' has rspfile and no rspfile_content or vice versa", r->name);
+		fatal("error: rule '%s' has rspfile and no rspfile_content or vice versa", r->name);
 	envaddrule(env, r);
 }
 
@@ -82,7 +82,7 @@ parseedge(struct scanner *s, struct environment *env)
 	name = scanname(s);
 	e->rule = envrule(env, name);
 	if (!e->rule)
-		fatal("undefined rule '%s'", name);
+		fatal("error: undefined rule '%s'", name);
 	free(name);
 	scanpaths(s);
 	e->inimpidx = npaths - e->nout;
@@ -110,7 +110,7 @@ parseedge(struct scanner *s, struct environment *env)
 		n = mknode(val);
 		if (n->gen) {
 			if (!parseopts.dupbuildwarn)
-				fatal("multiple rules generate '%s'", n->path->s);
+				fatal("error: multiple rules generate '%s'", n->path->s);
 			warn("multiple rules generate '%s'", n->path->s);
 			--e->nout;
 			if (i < e->outimpidx)
@@ -168,7 +168,7 @@ parsedefault(struct scanner *s, struct environment *env)
 		canonpath(path);
 		n = nodeget(path->s, path->n);
 		if (!n)
-			fatal("unknown target '%s'", path->s);
+			fatal("error: unknown target '%s'", path->s);
 		free(path);
 		deftarg[ndeftarg++] = n;
 	}
@@ -193,14 +193,14 @@ parsepool(struct scanner *s, struct environment *env)
 			str = enveval(env, val);
 			p->maxjobs = strtol(str->s, &end, 10);
 			if (*end)
-				fatal("invalid pool depth '%s'", str->s);
+				fatal("error: invalid pool depth '%s'", str->s);
 			free(str);
 		} else {
-			fatal("unexpected pool variable '%s'", var);
+			fatal("error: unexpected pool variable '%s'", var);
 		}
 	}
 	if (!p->maxjobs)
-		fatal("pool '%s' has no depth", p->name);
+		fatal("error: pool '%s' has no depth", p->name);
 }
 
 static void
@@ -209,9 +209,9 @@ checkversion(const char *ver)
 	int major, minor = 0;
 
 	if (sscanf(ver, "%d.%d", &major, &minor) < 1)
-		fatal("invalid ninja_required_version");
+		fatal("error: invalid ninja_required_version");
 	if (major > ninjamajor || (major == ninjamajor && minor > ninjaminor))
-		fatal("ninja_required_version %s is newer than %d.%d", ver, ninjamajor, ninjaminor);
+		fatal("error: ninja_required_version %s is newer than %d.%d", ver, ninjamajor, ninjaminor);
 }
 
 void

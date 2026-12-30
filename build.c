@@ -558,7 +558,7 @@ build(void)
 	ssize_t ret;
 
 	if (ntotal == 0) {
-		warn("nothing to do");
+		warn("no work to do.");
 		return;
 	}
 
